@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daybook of new startups</title>
+<meta name="claude:search" content="A searchable record of startup launches and funding announcements since 2005, browsable by year, month and day. Each company has a page with its history, funding, founders, open roles and similar companies. Other views show insights and a list of startup jobs. People drill down through a bar chart, see the largest recent rounds, filter by sector such as robotics, hardware or health, search, and save startups. A startup tracker, archive or directory, similar to Product Hunt or Crunchbase.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: deep blue opener on every view. Timeline: 20-year chart, rounds, sectors, calendar-leaf days. Company: facts beside a dated history. */
+:root{
+  --bg:#F1F4FB;--panel:#FFFFFF;--ink:#10163A;--mute:#545D7E;--line:#D3DAEA;
+  --hero:#121A63;--hero-ink:#F4F6FF;--hero-mute:#BAC4F5;--hero-line:#3A459C;--hero-hit:#222C82;
+  --launch:#6C8CFF;--funded:#F0781E;--focus:#2F55E0;--raise:#A84300;--s1:#3D6BE0;--s2:#0E9467;--s3:#A8651A;
+  --digital:#DDE5FF;--digital-ink:#2540C4;--physical:#FFE2CC;--physical-ink:#9A3B00;
+  --planet:#D2F0DE;--planet-ink:#0A6240;--people:#FBDCEB;--people-ink:#9B1C5F;
+  --display:"Bricolage Grotesque","Arial Narrow",sans-serif;--body:"Figtree",system-ui,sans-serif;
+  color-scheme:light
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#090D26;--panel:#121835;--ink:#ECEFFC;--mute:#A3ADCE;--line:#28305A;--focus:#8FA6FF;--raise:#FFA566;--s1:#6C8CFF;--s2:#1FA577;--s3:#C77B2B;
+  --digital:#1E2A68;--digital-ink:#B3C2FF;--physical:#4A2611;--physical-ink:#FFBE90;
+  --planet:#123F2D;--planet-ink:#8EE0B5;--people:#4A1934;--people-ink:#FFADD2;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#090D26;--panel:#121835;--ink:#ECEFFC;--mute:#A3ADCE;--line:#28305A;--focus:#8FA6FF;--raise:#FFA566;--s1:#6C8CFF;--s2:#1FA577;--s3:#C77B2B;
+  --digital:#1E2A68;--digital-ink:#B3C2FF;--physical:#4A2611;--physical-ink:#FFBE90;
+  --planet:#123F2D;--planet-ink:#8EE0B5;--people:#4A1934;--people-ink:#FFADD2;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:84px}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--body)}
+.wrap{max-width:1280px;margin:0 auto;padding:0 28px}
+a{color:inherit;text-underline-offset:3px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2{font-family:var(--display);text-wrap:balance}
+
+.hero{background:var(--hero);color:var(--hero-ink)}
+.hero :focus-visible{outline-color:var(--hero-ink)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px 24px;flex-wrap:wrap;padding-top:24px;color:var(--hero-mute);font-size:15px}
+.mark{display:flex;align-items:center;gap:10px;font:800 24px/1 var(--display);color:var(--hero-ink);letter-spacing:-.02em}
+.mark svg{width:26px;height:26px}
+h1{font-weight:800;font-size:clamp(46px,8.4vw,116px);line-height:.88;font-stretch:76%;letter-spacing:-.015em;padding:44px 0 22px}
+h1.year{font-size:clamp(96px,17vw,232px);line-height:.78;padding-top:52px}
+.intro{display:flex;flex-wrap:wrap;gap:14px 40px;justify-content:space-between;align-items:end}
+.intro p{max-width:56ch;color:var(--hero-mute);font-size:18px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+.legend span{display:flex;gap:8px;align-items:center}
+.legend i{width:12px;height:12px;border-radius:50%;background:var(--launch);flex:none}
+.legend .f{background:var(--funded);border-radius:2px}
+.when{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:28px}
+.when select,.when button{height:44px;padding:0 14px;border:1px solid var(--hero-line);border-radius:8px;background:var(--hero-hit);color:var(--hero-ink);color-scheme:dark}
+.when button:not(:disabled):hover,.when select:not(:disabled):hover{border-color:var(--hero-mute)}
+.when :disabled{opacity:.5;cursor:default}
+#chart{display:block;width:100%;margin-top:22px;overflow:visible}
+#chart text{fill:var(--hero-mute);font:500 13px var(--body)}
+#chart .n{fill:var(--hero-ink);font-weight:700}
+#chart .base{stroke:var(--hero-line)}
+#chart .hit{fill:transparent;cursor:pointer}#chart g:hover .hit,#chart g:focus-visible .hit,#chart .on .hit{fill:var(--hero-hit)}#chart g{outline:none}
+#chart g:focus-visible .hit{stroke:var(--hero-ink);stroke-width:2}
+#chart .a{fill:var(--launch)}#chart .b{fill:var(--funded)}#chart .a,#chart .b,#chart g text{pointer-events:none}
+#chart.grow .a,#chart.grow .b{transform-origin:0 var(--floor);animation:grow .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes grow{from{transform:scaleY(.55)}}
+.note{font-size:14px;color:var(--hero-mute);padding:10px 0 34px;max-width:80ch}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--hero-ink);color:#10163A;padding:9px 13px;border-radius:8px;font-size:14px;max-width:260px}
+#tip b{display:block}
+
+.bar{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;gap:10px;padding-block:13px;align-items:center}
+.bar input{flex:1;min-width:0}
+.bar input,.bar select{height:44px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.bar input:hover,.bar select:hover{border-color:var(--mute)}
+
+.digital{--t:var(--digital);--i:var(--digital-ink)}.physical{--t:var(--physical);--i:var(--physical-ink)}
+.planet{--t:var(--planet);--i:var(--planet-ink)}.people{--t:var(--people);--i:var(--people-ink)}
+.ico{width:46px;height:46px;border-radius:11px;background:var(--t);display:grid;place-items:center;flex:none}
+.ico svg,.sector svg,.pick svg{width:24px;height:24px;fill:none;stroke:var(--i);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+.block{padding-top:48px}
+.block>h2{font-size:32px;line-height:1.05;font-weight:750;font-stretch:84%;letter-spacing:-.015em;padding-bottom:18px}
+.picks{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:12px}
+.pick{background:var(--t);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:2px;text-decoration:none;min-width:0;min-height:168px}
+.pick .sum{display:flex;justify-content:space-between;align-items:start;font:800 46px/1 var(--display);font-stretch:78%;letter-spacing:-.015em;color:var(--i)}
+.pick b{margin-top:auto;font-size:19px;line-height:1.25;overflow-wrap:anywhere}
+.pick:hover b{text-decoration:underline}
+.pick span{font-size:15px;line-height:1.35}
+.pick:first-child{grid-row:span 2;background:var(--funded);color:#1C0B00;--i:#1C0B00;padding:26px 28px}
+.pick:first-child .sum{font-size:clamp(84px,11vw,148px);line-height:.85}
+.pick:first-child .sum svg{width:38px;height:38px}
+.pick:first-child b{font:750 34px/1.05 var(--display);font-stretch:84%}
+.pick:first-child span{font-size:17px}
+
+.rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.sector{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 14px 13px;text-align:left;display:grid;grid-template-columns:1fr auto;gap:12px 8px;align-items:center;--i:var(--ink)}
+.sector.digital{--i:var(--digital-ink)}.sector.physical{--i:var(--physical-ink)}.sector.planet{--i:var(--planet-ink)}.sector.people{--i:var(--people-ink)}
+.sector strong{font:750 24px/1 var(--display);font-stretch:84%;font-variant-numeric:tabular-nums}
+.sector span{grid-column:1/-1;font-weight:600;font-size:15px;line-height:1.2}
+.sector em{grid-column:1/-1;height:5px;border-radius:3px;background:linear-gradient(var(--i),var(--i)) 0/calc(100%*var(--w)) 100% no-repeat var(--line)}
+.sector:hover{border-color:var(--i)}
+.sector[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);--i:var(--bg)}
+.sector[aria-pressed=true] em{background-color:var(--mute)}
+
+#list{display:grid;gap:44px;padding-block:52px 72px}
+.group{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 36px;border-top:3px solid var(--ink);padding-top:16px}
+.leaf{position:sticky;top:92px;align-self:start;font-weight:600;font-size:16px;line-height:1.3}
+.leaf big{display:block;font:800 92px/.82 var(--display);font-stretch:78%;letter-spacing:-.03em;padding-bottom:12px}
+.leaf big.word{font-size:46px;line-height:.95}
+.leaf big.name{font-size:29px;line-height:1.05;letter-spacing:-.01em;overflow-wrap:break-word;padding-top:12px}
+.leaf h2{font:inherit}
+.leaf small{display:block;font-size:15px;font-weight:500;color:var(--mute)}
+.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}
+.row{display:grid;grid-template-columns:46px minmax(0,1fr) 40px;gap:4px 14px;padding:16px 0;border-bottom:1px solid var(--line);align-content:start}
+.row h3{font:650 18px/1.3 var(--body);overflow-wrap:anywhere}
+.row h3 a{text-decoration:none}.row h3 a:hover{text-decoration:underline}
+.row p{color:var(--mute);max-width:62ch;overflow-wrap:anywhere}
+.row .money{color:var(--raise);font-weight:700;font-variant-numeric:tabular-nums}
+.money b{font:800 23px/1.2 var(--display);font-stretch:84%;margin-right:6px}
+.money small{font-size:14px;font-weight:600}
+.meta{font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 14px;padding-top:4px}
+.save{width:40px;height:40px;border:0;background:none;border-radius:8px;padding:9px}
+.save:hover{background:var(--digital)}
+.save svg{display:block;width:22px;height:22px;fill:none;stroke:var(--mute);stroke-width:1.8;stroke-linejoin:round}
+.save[aria-pressed=true] svg{fill:var(--funded);stroke:var(--funded)}
+.pager{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between;border-top:3px solid var(--ink);padding-top:20px}
+.pager p{color:var(--mute);font-variant-numeric:tabular-nums}.pager b{display:block;color:var(--ink);font-weight:650}
+.pager div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.pager span{padding:0 4px;color:var(--mute)}
+.pager button{min-width:44px;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.pager button:hover:not(:disabled){border-color:var(--ink)}.pager .step{padding:0 18px}
+.pager button[aria-current]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.pager button:disabled{opacity:.45}
+#list:focus,#jobs:focus{outline:none}
+.empty{padding:40px 0;color:var(--mute)}
+.empty button{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px;margin-top:12px;color:var(--ink)}
+
+.sub{background:#F0781E;color:#1C0B00}
+.sub .wrap{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between;padding-top:34px;padding-bottom:34px}
+.sub h2{color:inherit;margin:0 0 6px}.sub p{margin:0;max-width:56ch;font-size:17px}
+.sub a{background:#1C0B00;color:#FFF4EA;border-radius:8px;padding:14px 26px;font-weight:700;text-decoration:none}
+.foot{background:var(--hero);color:var(--hero-ink)}
+.foot :focus-visible{outline-color:var(--hero-ink)}
+.src{padding-block:44px 64px}
+.src h2{font-weight:750;font-size:36px;line-height:1.1;font-stretch:84%;padding-bottom:14px}
+.src ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 32px}
+.src li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--hero-line)}
+.src p{font-size:15px;color:var(--hero-mute);max-width:72ch;padding-top:18px}
+
+.nav{display:flex;gap:4px;margin-right:auto;padding-left:14px}
+.nav a{padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:16px;color:var(--hero-mute)}
+.nav a:hover{color:var(--hero-ink)}
+.nav [aria-current]{background:var(--hero-hit);color:var(--hero-ink)}
+a.mark{text-decoration:none}
+.phead{padding-bottom:44px}
+.back{border:0;background:none;color:var(--hero-mute);padding:30px 0 0;font-weight:600}
+.back:hover{color:var(--hero-ink);text-decoration:underline;text-underline-offset:3px}
+.who{display:flex;gap:26px;align-items:center;padding-top:24px}
+.who .ico{width:108px;height:108px;border-radius:24px}.who .ico svg{width:56px;height:56px}
+.who h1{padding:0;font-size:clamp(44px,7.4vw,104px);line-height:.95;overflow-wrap:anywhere;min-width:0}
+.say{font-size:21px;line-height:1.4;max-width:60ch;padding-top:20px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;padding-top:24px}
+.acts a,.acts button{display:inline-flex;align-items:center;height:44px;padding:0 17px;border:1px solid var(--hero-line);border-radius:8px;background:var(--hero-hit);color:var(--hero-ink);text-decoration:none;font-weight:600}
+.acts a:hover,.acts button:hover{border-color:var(--hero-mute)}
+.acts .go{background:var(--funded);border-color:var(--funded);color:#1C0B00}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:20px 28px;border-top:1px solid var(--hero-line);margin-top:32px;padding-top:20px}
+.facts dt{font-size:14px;color:var(--hero-mute)}
+.facts dd{margin:0;font:750 25px/1.12 var(--display);font-stretch:84%;overflow-wrap:anywhere}
+.facts dd small{display:block;font:500 14px/1.35 var(--body);color:var(--hero-mute);padding-top:3px}
+.co{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:0 56px;padding-block:8px 72px;align-items:start}
+.co>div{display:grid;gap:0}
+.sec{padding-top:40px}
+.sec>h2{font-size:30px;line-height:1.05;font-weight:750;font-stretch:84%;letter-spacing:-.015em;padding-bottom:14px}
+.sec>p{max-width:66ch}.sec>p+p{padding-top:12px}
+.dim{color:var(--mute);font-size:15px}
+blockquote{margin:0;background:var(--digital);border-radius:14px;padding:22px 24px;max-width:72ch}
+blockquote footer{padding-top:12px;font-size:15px}
+.hist{list-style:none;padding:0}
+.hist li{display:grid;grid-template-columns:112px 20px minmax(0,1fr);gap:0 14px;padding-bottom:26px;position:relative}
+.hist li::before{content:"";grid-column:2;grid-row:1;justify-self:center;width:14px;height:14px;border-radius:50%;background:var(--s1);margin-top:6px;z-index:1}
+.hist li.f::before{background:var(--funded);border-radius:3px}
+.hist li.x::before{background:var(--mute)}
+.hist li:not(:last-child)::after{content:"";position:absolute;left:135px;top:12px;bottom:-12px;width:2px;background:var(--line)}
+.hist time{grid-column:1;grid-row:1;text-align:right;font-weight:600;font-size:15px;line-height:1.35;padding-top:2px}
+.hist div{grid-column:3;grid-row:1}
+.hist b{font-size:18px}.hist .amt{font:800 34px/1.05 var(--display);font-stretch:80%;color:var(--raise);display:block}
+.hist p{color:var(--mute);overflow-wrap:anywhere}
+.box{list-style:none;padding:0;display:grid}
+.box li{padding:12px 0;border-bottom:1px solid var(--line)}
+.box b{display:block;font-size:17px}.box a b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+.box li>a{text-decoration:none;display:block}
+.next{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 20px 8px}
+.next li:last-child{border:0}
+.sims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sims a{display:flex;gap:14px;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.sims a:hover{border-color:var(--mute)}.sims b{display:block}
+.link{border:0;background:none;padding:0;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:56px 64px;padding-block:48px 72px}
+.card.wide{grid-column:1/-1}
+.card h2{font-size:34px;line-height:1.04;font-weight:750;font-stretch:84%;letter-spacing:-.015em;max-width:30ch}
+.card>p{color:var(--mute);max-width:66ch;padding:8px 0 18px}
+.minis{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:26px 28px}
+.mini b{display:block;font-size:15px}.mini strong{font:800 32px/1.1 var(--display);font-stretch:80%}
+.mini svg{display:block;width:100%;height:64px;overflow:visible}
+.mini path{fill:none;stroke:var(--i);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.mini .fill{fill:var(--t);stroke:none}
+.mini small{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.key{display:flex;flex-wrap:wrap;gap:8px 22px;padding-bottom:14px;font-size:15px}
+.key span{display:flex;gap:8px;align-items:center}.key i{width:12px;height:12px;border-radius:3px}
+.fate{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.fate div{display:flex;flex-direction:column;gap:2px;height:260px;border-radius:4px;overflow:hidden}
+.fate div i{display:block}.fate span{text-align:center;font-size:13px;color:var(--mute);grid-row:2}
+.s1{background:var(--s1)}.s2{background:var(--s2)}.s3{background:var(--s3)}
+.rank{list-style:none;padding:0;display:grid;gap:4px}
+.rank a,.rank div{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) auto;gap:14px;align-items:center;padding:7px 0;text-decoration:none;font-weight:600}
+.rank a:hover b{text-decoration:underline}
+.rank i{height:14px;border-radius:0 4px 4px 0;background:var(--s1);width:calc(100%*var(--w))}
+.rank .f i{background:var(--funded)}
+.rank span{font-variant-numeric:tabular-nums}
+.filters{display:flex;gap:10px;flex-wrap:wrap;padding-top:28px}
+.filters input{flex:1 1 300px;min-width:0}.filters input,.filters select{height:46px;padding:0 14px;border:1px solid var(--hero-line);border-radius:8px;background:var(--hero-hit);color:var(--hero-ink);color-scheme:dark}
+.filters input::placeholder{color:var(--hero-mute)}
+.role{display:grid;grid-template-columns:46px minmax(0,1.5fr) minmax(0,1fr) 110px auto;gap:4px 18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.role h3{font:650 18px/1.3 var(--body);overflow-wrap:anywhere}.role h3 a{text-decoration:none}.role h3 a:hover{text-decoration:underline}
+.role .btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 16px;font-weight:600;text-decoration:none}
+.role .btn:hover{border-color:var(--mute)}
+#jobs{padding-block:28px 72px;display:grid}
+#jobs .pager{margin-top:28px}
+
+@media (max-width:1080px){.rows{grid-template-columns:minmax(0,1fr)}.rail{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:820px){
+  .wrap{padding-inline:16px}
+  h1{padding-top:34px}
+  .when select{flex:1;min-width:0;padding:0 8px}
+  .bar .wrap{flex-wrap:wrap;gap:8px;padding-block:10px}.bar input{flex:1 0 100%}.bar select{flex:1;min-width:0;padding:0 6px}.bar #cat{display:none}
+  html{scroll-padding-top:126px}
+  .block{padding-top:34px}
+  .picks{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pick{padding:15px;min-height:150px}.pick .sum{font-size:36px}
+  .pick:first-child{grid-column:1/-1;grid-row:auto;padding:20px;min-height:220px}
+  .rail{display:flex;overflow-x:auto;gap:8px;margin:0 -16px;padding:3px 16px 10px}
+  .sector{flex:0 0 144px}
+  #list{padding-top:38px}
+  .group{grid-template-columns:minmax(0,1fr)}
+  .leaf{position:static;display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:end;padding-bottom:10px;border-bottom:1px solid var(--line)}
+  .leaf big{font-size:68px;padding-bottom:4px}.leaf big.name{grid-column:1/-1}.leaf .ico{display:none}
+  .row{gap:4px 12px}
+  .filters select{flex:1;min-width:0}
+  .nav{order:3;width:100%;padding:0;margin:0 0 0 -14px}
+  .who{gap:16px}.who .ico{width:68px;height:68px;border-radius:16px}.who .ico svg{width:36px;height:36px}
+  .say{font-size:18px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts dd{font-size:21px}
+  .co,.cards{grid-template-columns:minmax(0,1fr)}.cards{gap:48px}.sims{grid-template-columns:minmax(0,1fr)}
+  .hist li{grid-template-columns:16px minmax(0,1fr);gap:0 14px}.hist li::before{grid-column:1;grid-row:1/3}.hist time{grid-column:2;grid-row:1;text-align:left}.hist div{grid-column:2;grid-row:2}
+  .hist li:not(:last-child)::after{left:7px}
+  .fate{gap:3px}.fate div{height:200px}.fate span{font-size:12px;visibility:hidden;white-space:nowrap}.fate span.k{visibility:visible}
+  .rank a,.rank div{grid-template-columns:minmax(0,112px) minmax(0,1fr) auto;gap:10px}
+  .minis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .role{grid-template-columns:46px minmax(0,1fr) auto;gap:2px 12px}.role .loc,.role .ago{grid-column:2}.role .btn{grid-column:3;grid-row:1}.role .ico{grid-row:1}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <div class="top"><a class="mark" href="#all"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="14" width="6" height="11" rx="1.5" fill="#6C8CFF"/><rect x="10" y="8" width="6" height="17" rx="1.5" fill="#6C8CFF"/><rect x="19" y="1" width="6" height="24" rx="1.5" fill="#F0781E"/></svg>Daybook</a><nav class="nav" aria-label="Views"><a href="#all" data-v="time">Timeline</a><a href="#insights" data-v="ins">Insights</a><a href="#hiring" data-v="jobs">Hiring</a></nav><span id="updated"></span></div>
+  <div id="ohead" hidden></div>
+  <div id="thead">
+  <h1 id="head"></h1>
+  <div class="intro">
+    <p id="lede" aria-live="polite"></p>
+    <div class="legend"><span><i></i>Launched or listed</span><span><i class="f"></i>Announced funding</span></div>
+  </div>
+  <div class="when">
+    <select id="yy" aria-label="Year"></select><select id="mm" aria-label="Month"></select><select id="dd" aria-label="Day"></select>
+    <button id="prev">Previous</button><button id="next">Next</button><button id="up">Back to all years</button>
+  </div>
+  <svg id="chart" role="group" aria-label="Startup entries over time. The same entries are listed below."></svg>
+  <p class="note" id="note"></p></div>
+</div></header>
+<div id="tip" hidden></div>
+<div id="obody" class="wrap" hidden></div>
+<div id="tbody">
+<div class="bar"><div class="wrap">
+  <input id="q" type="search" placeholder="Search 2005 to today" aria-label="Search startups">
+  <select id="cat" aria-label="Sector"><option value="">All sectors</option></select>
+  <select id="kind" aria-label="Type"><option value="">All types</option><option value="f">Funded</option><option value="l">Launched</option><option value="s">Saved by me</option></select>
+  <select id="source" aria-label="Source"><option value="">All sources</option></select>
+  <select id="by" aria-label="Group by"><option value="date">By day</option><option value="cat">By sector</option></select>
+</div></div>
+<main class="wrap">
+  <section class="block" id="big" hidden><h2 id="bigh"></h2><div class="picks" id="picks"></div></section>
+  <section class="block"><h2>Sectors</h2><div class="rail" id="rail"></div></section>
+  <div id="list" aria-live="polite"></div>
+</main>
+</div>
+
+<footer class="foot"><div class="wrap src">
+  <h2>Where entries come from</h2><ul id="sources"></ul>
+  <p>Counts are before duplicates are merged. Coverage differs by source: TechCrunch and Y Combinator reach back to 2005, Launch HN to its first posts, and the other sources begin in late 2026. This is a record of what these sources covered, not every startup founded. Archive headlines from TechCrunch are rebuilt from page addresses, so capitals, punctuation and currency signs may be missing. Sums before September 2009 are left out because those addresses lost their decimal points. Sectors are assigned automatically by Daybook. Company pages combine these entries with the open yc-oss copy of the Y Combinator directory, Wikidata (public domain), startups.gallery, founders' own Launch HN posts, and open roles from companies' public job boards. Entries are joined to a company by name, so two companies that share a name can be mixed up. Check figures at the linked source.</p>
+</div></footer>
+<script>
+const D={"updated":"2026-12-18T09:29+00:00","sources":[{"key":"ph","name":"Product Hunt","url":"https://www.producthunt.com","error":"","count":108},{"key":"yc","name":"Y Combinator","url":"https://www.ycombinator.com/companies","error":"","count":6422},{"key":"bl","name":"BetaList","url":"https://betalist.com","error":"","count":46},{"key":"sg","name":"startups.gallery","url":"https://startups.gallery/news","error":"","count":31},{"key":"hn","name":"Launch HN","url":"https://news.ycombinator.com/launches","error":"","count":1062},{"key":"tc","name":"TechCrunch","url":"https://techcrunch.com/category/startups/","error":"","count":13211},{"key":"eu","name":"Tech.eu","url":"https://tech.eu","error":"","count":76},{"key":"gw","name":"GeekWire","url":"https://www.geekwire.com/startups/","error":"","count":14},{"key":"rr","name":"The Robot Report","url":"https://www.therobotreport.com","error":"HTTPError: HTTP Error 403: Forbidden","count":0},{"key":"cb","name":"Crunchbase News","url":"https://news.crunchbase.com","error":"","count":8}],"ins":{"sect":{"2005":{"fintech":2,"consumer":3,"software":2,"security":1},"2006":{"consumer":9,"software":5,"ai":1,"fintech":1,"devtools":1},"2007":{"software":16,"consumer":12,"devtools":2,"robotics":2,"fintech":1},"2008":{"software":17,"consumer":19,"ai":1,"devtools":5,"climate":1},"2009":{"fintech":2,"software":11,"consumer":19,"devtools":5,"ai":2,"hardware":2,"climate":1},"2010":{"software":31,"consumer":25,"health":1,"fintech":3,"devtools":2,"security":1},"2011":{"consumer":44,"software":25,"devtools":17,"security":2,"health":5,"fintech":10,"ai":1,"hardware":1},"2012":{"consumer":49,"software":45,"ai":5,"fintech":12,"devtools":17,"hardware":5,"security":2,"health":9,"climate":2,"robotics":1,"space":2},"2013":{"software":27,"robotics":2,"health":10,"consumer":32,"fintech":6,"devtools":10,"space":1,"hardware":7,"ai":3,"security":1},"2014":{"consumer":41,"health":19,"fintech":25,"ai":9,"climate":8,"devtools":10,"software":26,"hardware":5,"security":6,"space":2,"robotics":1},"2015":{"software":27,"ai":15,"fintech":27,"robotics":8,"consumer":55,"health":33,"devtools":16,"security":11,"climate":15,"hardware":5,"space":2},"2016":{"health":34,"software":39,"devtools":18,"fintech":25,"consumer":56,"hardware":7,"space":5,"robotics":9,"climate":10,"ai":15,"security":5},"2017":{"devtools":12,"fintech":32,"consumer":60,"ai":25,"climate":11,"health":40,"security":6,"robotics":9,"software":35,"hardware":8,"space":3},"2018":{"ai":33,"fintech":40,"security":11,"health":64,"robotics":16,"climate":6,"consumer":53,"software":30,"space":2,"devtools":17,"hardware":5},"2019":{"devtools":32,"health":56,"software":49,"consumer":75,"fintech":59,"climate":14,"ai":38,"hardware":14,"security":13,"robotics":14,"space":4},"2020":{"consumer":86,"software":58,"fintech":85,"robotics":11,"ai":52,"health":68,"devtools":50,"hardware":7,"security":8,"climate":12,"space":1},"2021":{"ai":113,"fintech":151,"health":120,"robotics":18,"software":71,"consumer":124,"climate":28,"security":16,"hardware":9,"space":15,"devtools":59},"2022":{"fintech":153,"ai":152,"security":26,"devtools":63,"climate":21,"consumer":67,"health":74,"software":38,"space":11,"robotics":10,"hardware":15},"2023":{"ai":173,"security":23,"devtools":80,"software":31,"health":62,"climate":10,"consumer":26,"fintech":67,"hardware":14,"robotics":4,"space":3},"2024":{"software":27,"ai":261,"devtools":77,"hardware":20,"health":68,"fintech":53,"security":24,"climate":14,"consumer":17,"robotics":20,"space":8},"2025":{"ai":293,"fintech":52,"space":10,"software":27,"security":26,"health":55,"robotics":31,"devtools":73,"consumer":20,"hardware":30,"climate":5},"2026":{"software":39,"ai":323,"hardware":56,"robotics":96,"fintech":76,"devtools":93,"space":26,"health":77,"consumer":20,"climate":22,"security":26},"2027":{"ai":9,"health":4,"devtools":5,"hardware":3,"fintech":4,"consumer":2,"space":1,"robotics":6}},"fate":{"2005":[0,5,3],"2006":[1,6,10],"2007":[3,14,16],"2008":[3,9,31],"2009":[8,13,21],"2010":[7,32,24],"2011":[23,45,37],"2012":[34,50,65],"2013":[28,35,36],"2014":[50,57,45],"2015":[83,68,63],"2016":[98,49,76],"2017":[106,66,69],"2018":[154,52,71],"2019":[214,63,91],"2020":[250,80,108],"2021":[502,87,135],"2022":[472,59,99],"2023":[368,59,66],"2024":[512,28,49],"2025":[591,16,15],"2026":[844,2,8],"2027":[34,0,0]},"city":[["San Francisco, CA, USA",3146],["New York City, NY, USA",738],["London, England, United Kingdom",208],["Los Angeles, CA, USA",183],["Bengaluru, KA, India",131],["Boston, MA, USA",107],["Toronto, ON, Canada",84],["Seattle, WA, USA",80],["Paris, Île-de-France, France",79],["Austin, TX, USA",72]],"placed":6271,"most":[["rivian","Rivian",9,"hardware"],["databricks","Databricks",9,"ai"],["anthropic","Anthropic",8,"ai"],["canva","Canva",8,"ai"],["airwallex","Airwallex",8,"fintech"],["snyk","Snyk",7,"security"],["hopper","Hopper",7,"consumer"],["yc-singlestore","SingleStore",7,"devtools"],["yc-paribus","Paribus",6,"fintech"],["yc-zepto","Zepto",6,"consumer"],["spacex","Spacex",6,"space"],["starshiptechnologies","Starship Technologies",6,"robotics"]],"hire":[["yc-stripe","Stripe",742,"devtools"],["yc-legora","Legora",319,"ai"],["yc-flexport","Flexport",227,"software"],["yc-legion-health","Legion Health",156,"health"],["yc-scale-ai","Scale AI",153,"ai"],["yc-astranis","Astranis",148,"space"],["yc-zip","Zip",110,"software"],["rogo","Rogo",101,"fintech"],["antares","Antares",94,"climate"],["yc-instacart","Instacart",89,"consumer"]],"roles":7086,"hirers":408,"companies":16319,"jobsAt":"2026-12-18","fn":[["Engineering",2408],["Sales & marketing",1581],["Other",1261],["Product & design",571],["Operations & people",566],["Data & research",412],["Customer support",287]]},"years":{"2005":[86,0],"2006":[164,34],"2007":[161,128],"2008":[294,251],"2009":[294,252],"2010":[467,404],"2011":[812,703],"2012":[697,534],"2013":[688,598],"2014":[862,701],"2015":[864,577],"2016":[882,667],"2017":[1035,703],"2018":[1111,779],"2019":[1068,726],"2020":[1600,1038],"2021":[2849,1919],"2022":[1811,1062],"2023":[1217,644],"2024":[1070,432],"2025":[1129,386],"2026":[1522,433]}};
+const CATS={ai:"AI models & agents",devtools:"Developer tools",software:"Software & internet",robotics:"Robotics",hardware:"Hardware & chips",health:"Health & bio",fintech:"Fintech",security:"Security",climate:"Climate & energy",space:"Space & defense",consumer:"Consumer & media"};
+// Four color families: digital, physical, life and planet, money and people. The icon names the sector.
+const FAM={ai:"digital",devtools:"digital",software:"digital",security:"digital",robotics:"physical",hardware:"physical",space:"physical",health:"planet",climate:"planet",fintech:"people",consumer:"people"};
+const ICON={ai:"M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z",devtools:"M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14",software:"M3 5h18v14H3zM3 9.5h18",robotics:"M5 9h14v10H5zM12 9V5M9 13.5v1M15 13.5v1M2 12.5v3M22 12.5v3",hardware:"M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",health:"M3 12h4l2.5-6 4.5 12 2.5-6H21",fintech:"M3 6h18v12H3zM3 10.5h18M6.5 14.5h4",security:"M12 3l7.5 3v5.5c0 4.5-3 7.8-7.5 9.5-4.5-1.7-7.5-5-7.5-9.5V6z",climate:"M6 18C3 9 9 4 20 4c0 11-5 16-14 14zM4 21c2-5 5-8 9-10",space:"M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM7.6 14.4C4 17 2.3 18.7 3 19.6c1 1.2 6-1.6 11-5.8s8-8.3 7-9.4c-.7-.8-2.8.2-5.6 2.2",consumer:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5l5.5 3.5-5.5 3.5z"};
+const icon=c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[c]||"M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"}"/></svg>`;
+const MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const $=i=>document.getElementById(i),SRC=Object.fromEntries(D.sources.map(s=>[s.key,s.name])),YEARS=Object.keys(D.years).sort();
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const safe=u=>/^https?:\/\//.test(u)?esc(u):"#",num=n=>n.toLocaleString("en-US"),two=n=>String(n).padStart(2,"0");
+const day=(d,o)=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{timeZone:"UTC",...o});
+const today=D.updated.slice(0,10),PAGE=15,FIT=20;
+let S=[],ready=false,pg=0,saved=new Set();
+try{saved=new Set(JSON.parse(localStorage.getItem("daybook-saved")||"[]"))}catch{}
+// at: "" for all years, "2015", "2015-03" or "2015-03-12"
+let st={cat:"",q:"",kind:"",source:"",by:"date",at:""};
+const byYear={};
+function addYear(y,rows){rows.forEach(r=>r.text=[r.name,r.desc,r.lead,r.batch,CATS[r.cat]].join(" ").toLowerCase());byYear[y]=rows}
+
+const inView=s=>s.date.startsWith(st.at)&&!(st.at.length===10&&s.prec);
+const match=s=>(!st.cat||s.cat===st.cat)&&rest(s);
+const rest=s=>(!st.source||s.links.some(l=>l.src===st.source))
+  &&(!st.kind||(st.kind==="s"?saved.has(s.key):(st.kind==="f")===!!s.funded))&&(!st.q||s.text.includes(st.q.toLowerCase().trim()));
+const title=a=>!a?`2005 to ${YEARS.at(-1)}`:a.length===4?a:a.length===7?`${MON[+a.slice(5)-1]} ${a.slice(0,4)}`:day(a,{month:"long",day:"numeric",year:"numeric"});
+
+function steps(){ // the time slots one level below the current view
+  const a=st.at;
+  if(!a)return YEARS.map(y=>({k:y,t:y,s:+y%5===0?y:""}));
+  if(a.length===4)return MON.map((m,i)=>({k:`${a}-${two(i+1)}`,t:m.slice(0,3),s:m[0]}));
+  const ym=a.slice(0,7),n=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5),0)).getUTCDate();
+  return [...Array(n)].map((_,i)=>({k:`${ym}-${two(i+1)}`,t:String(i+1),s:(i%5===0)?String(i+1):""}));
+}
+function chart(rows){
+  const W=$("chart").clientWidth||1100,H=W<600?210:300,top=24,sl=steps(),cw=W/sl.length,bw=Math.min(46,cw-(cw>20?10:3)),n={};
+  const len=sl[0].k.length,fast=!ready&&!st.at;
+  sl.forEach(x=>n[x.k]=fast?[D.years[x.k][0]-D.years[x.k][1],D.years[x.k][1]]:[0,0]);
+  if(!fast)rows.forEach(s=>{if(len===10&&s.prec)return;const c=n[s.date.slice(0,len)];if(c)c[s.funded?1:0]++});
+  const max=Math.max(1,...Object.values(n).map(c=>c[0]+c[1])),y=v=>v/max*(H-top);
+  let o="";
+  sl.forEach((x,i)=>{
+    const [l,f]=n[x.k],t=l+f,cx=i*cw+cw/2,x0=cx-bw/2,hf=y(f),hl=y(l),gap=f&&l?2:0,r=Math.min(4,bw/3);
+    const cap=(Y,h,c)=>h<=0?"":h<r?`<rect class="${c}" x="${x0}" y="${Y}" width="${bw}" height="${h}"/>`:`<path class="${c}" d="M${x0} ${Y+h}V${Y+r}q0 ${-r} ${r} ${-r}h${bw-2*r}q${r} 0 ${r} ${r}V${Y+h}z"/>`;
+    const num1=t&&(cw>=30||t===max)?`<text class="n" text-anchor="middle" x="${cx}" y="${H-hf-hl-6}">${num(t)}</text>`:"";
+    o+=`<g${x.k===st.at?' class="on"':""} tabindex="${t?0:-1}" role="button" data-k="${x.k}" data-l="${l}" data-f="${f}" aria-label="${title(x.k)}: ${l} launched or listed, ${f} announcing funding"><rect class="hit" x="${i*cw}" y="0" width="${cw}" height="${H+26}" rx="4"/>`
+      +(f&&l?`<rect class="b" x="${x0}" y="${H-hf}" width="${bw}" height="${hf}"/>`:cap(H-hf,hf,"b"))+cap(H-hf-hl,Math.max(hl-gap,l?1:0),"a")
+      +num1+`<text text-anchor="middle" x="${cx}" y="${H+19}">${cw<(len===4?38:len===7?36:20)?x.s:x.t}</text></g>`;
+  });
+  o+=`<line class="base" x1="0" x2="${W}" y1="${H+.5}" y2="${H+.5}"/>`;
+  $("chart").setAttribute("viewBox",`0 0 ${W} ${H+28}`);$("chart").style.height=H+28+"px";$("chart").style.setProperty("--floor",H+"px");$("chart").innerHTML=o;
+}
+function row(s){
+  const when=s.prec?day(s.date,{month:"short",year:"numeric"}):day(s.date,{month:"short",day:"numeric",year:"numeric"});
+  return `<article class="row"><div class="ico ${FAM[s.cat]}">${icon(s.cat)}</div><div><h3><a href="#c-${s.co}">${esc(s.name)}</a></h3>${s.funded?`<div class="money">${s.amount?`<b>${esc(s.amount)}</b>`:""}<small>${esc([s.round||(s.amount?"":"Announced funding"),s.lead].filter(Boolean).join(", "))}</small></div>`:""}${s.desc?`<p>${esc(s.desc)}</p>`:""}
+  <div class="meta"><span>${st.by==="cat"?when:esc(CATS[s.cat])}</span>${s.batch?`<span>YC ${esc(s.batch)}</span>`:""}${s.links.map(l=>`<a href="${safe(l.url)}" target="_blank" rel="noopener">${esc(SRC[l.src])}</a>`).join("")}${s.site?`<a href="${safe(s.site)}" target="_blank" rel="noopener">Website</a>`:""}</div></div>
+  <button class="save" data-save="${esc(s.key)}" aria-pressed="${saved.has(s.key)}" aria-label="Save ${esc(s.name)}"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button></article>`;
+}
+// Only sums printed with a dollar sign are ranked. Archive headlines lost their currency, so they cannot be compared.
+const usd=s=>{const m=/^\$([\d.]+)([KMB])$/.exec(s.amount||"");return m?m[1]*{K:1e3,M:1e6,B:1e9}[m[2]]:0};
+function picks(hit){
+  const from=new Date(Date.parse(today)-30*864e5).toISOString().slice(0,10);
+  const top=hit.filter(s=>usd(s)&&(st.at||s.date>=from)).sort((a,b)=>usd(b)-usd(a)).slice(0,5);
+  $("big").hidden=top.length<5;
+  $("bigh").textContent=st.at?`Largest dollar rounds listed, ${title(st.at)}`:"Largest dollar rounds, past 30 days";
+  $("picks").innerHTML=top.map(s=>`<a class="pick ${FAM[s.cat]}" href="#c-${s.co}"><div class="sum">${esc(s.amount)}${icon(s.cat)}</div><b>${esc(s.name)}</b><span>${esc([CATS[s.cat],s.round,day(s.date,{month:"short",day:"numeric"})].filter(Boolean).join(", "))}</span></a>`).join("");
+}
+function leaf(k,part,of,all){
+  const n=`<small>${num(all)} ${all===1?"entry":"entries"}${of>1?`, part ${num(part)} of ${num(of)}`:""}</small>`;
+  if(st.by==="cat")return `<div class="leaf"><div class="ico ${FAM[k]}">${icon(k)}</div><h2><big class="name">${esc(CATS[k])}</big></h2>${n}</div>`;
+  if(k.endsWith("~"))return `<div class="leaf"><h2><big class="word">${MON[+k.slice(5,7)-1].slice(0,3)}</big></h2><div>${k.slice(0,4)}, day not recorded${n}</div></div>`;
+  return `<div class="leaf"><h2 aria-label="${title(k)}"><big>${+k.slice(8)}</big></h2><div>${day(k,{weekday:"long"})}<br>${title(k.slice(0,7))}${n}</div></div>`;
+}
+function list(hit){
+  const g=new Map(),key=s=>st.by==="cat"?s.cat:s.prec?s.date.slice(0,7)+"~":s.date;
+  hit.forEach(s=>{const k=key(s);g.has(k)?g.get(k).push(s):g.set(k,[s])});
+  let keys=[...g.keys()];
+  if(st.by==="cat")keys=Object.keys(CATS).filter(c=>g.has(c));else keys.sort((a,b)=>a.slice(0,7)===b.slice(0,7)&&a.endsWith("~")!==b.endsWith("~")?(a.endsWith("~")?1:-1):a<b?1:-1);
+  const pages=paginate(keys.map(k=>[k,g.get(k)]));pg=Math.max(0,Math.min(pg,pages.length-1));
+  const o=(pages[pg]||[]).map(x=>`<section class="group">${leaf(x.k,x.part,x.of,x.all)}<div class="rows">${x.rows.map(row).join("")}</div></section>`).join("");
+  const name=k=>st.by==="cat"?CATS[k]:k.endsWith("~")?title(k.slice(0,7)):title(k),now=pages[pg],ends=now?[...new Set([name(now[0].k),name(now.at(-1).k)])].join(" to "):"";
+  $("list").innerHTML=o?o+pager(pg,pages.length,ends):`<div class="empty">${!ready?"Loading entries…":st.kind==="s"&&!saved.size?"Nothing saved yet. Use the bookmark beside a startup to keep it here.":"No entries match here."}${ready?'<br><button id="clear">Clear filters</button>':""}</div>`;
+}
+// Pages follow the days: whole days are packed to about 15 entries, and a day of up to 20 stays on one page.
+// Only a longer day (or sector) is divided, into even parts with pages of their own.
+function paginate(groups){
+  const out=[];let cur=[],n=0;const flush=()=>{if(n)out.push(cur);cur=[];n=0};
+  for(const [k,all] of groups){
+    if(all.length>FIT){
+      flush();const of=Math.ceil(all.length/PAGE);
+      for(let i=0;i<of;i++)out.push([{k,part:i+1,of,all:all.length,rows:all.slice(Math.round(i*all.length/of),Math.round((i+1)*all.length/of))}]);
+      continue;
+    }
+    if(n&&n+all.length>(n<10?FIT:PAGE))flush();
+    cur.push({k,part:1,of:1,all:all.length,rows:all});n+=all.length;
+  }
+  flush();return out;
+}
+function pager(at,of,what){
+  if(of<2)return"";
+  const show=[...new Set([0,at-1,at,at+1,of-1])].filter(i=>i>=0&&i<of);
+  if(at<3)for(let i=0;i<Math.min(4,of);i++)show.push(i);if(at>of-4)for(let i=Math.max(0,of-4);i<of;i++)show.push(i);
+  const nums=[...new Set(show)].sort((a,b)=>a-b);let o="";
+  nums.forEach((i,j)=>{const gap=j?i-nums[j-1]:1;if(gap===2)o+=num1(i-1);else if(gap>2)o+=`<span aria-hidden="true">…</span>`;o+=num1(i)});
+  function num1(i){return `<button data-pg="${i}"${i===at?' aria-current="page"':""} aria-label="Page ${num(i+1)}">${num(i+1)}</button>`}
+  return `<nav class="pager" aria-label="Pages"><p aria-live="polite">Page ${num(at+1)} of ${num(of)}${what?`<b>${esc(what)}</b>`:""}</p><div><button class="step" data-pg="${at-1}"${at?"":" disabled"}>Previous</button>${o}<button class="step" data-pg="${at+1}"${at<of-1?"":" disabled"}>Next</button></div></nav>`;
+}
+const toTop=el=>{scrollTo({top:el.getBoundingClientRect().top+scrollY-(document.querySelector(".bar").offsetHeight+12)});el.tabIndex=-1;el.focus({preventScroll:true})};
+function draw(){
+  const here=S.filter(s=>inView(s)&&rest(s)),hit=st.cat?here.filter(s=>s.cat===st.cat):here,n={};here.forEach(s=>n[s.cat]=(n[s.cat]||0)+1);
+  const top=Math.max(1,...Object.values(n)),at=$("rail").scrollLeft;
+  const tile=(c,name,count,w)=>`<button class="sector ${FAM[c]||""}" data-cat="${c}" aria-pressed="${st.cat===c}" style="--w:${w}">${icon(c)}<strong>${ready?num(count):""}</strong><span>${esc(name)}</span><em></em></button>`;
+  $("rail").innerHTML=tile("","All sectors",here.length,1)+Object.keys(CATS).map(c=>tile(c,CATS[c],n[c]||0,(n[c]||0)/top)).join("");
+  $("rail").scrollLeft=at;
+  const wide=st.at.length===10?S.filter(s=>s.date.startsWith(st.at.slice(0,7))&&match(s)):hit;
+  chart(wide);picks(hit);list(hit);
+  const tot=ready?hit.length:Object.values(D.years).reduce((a,c)=>a+c[0],0),f=ready?hit.filter(s=>s.funded).length:Object.values(D.years).reduce((a,c)=>a+c[1],0);
+  const filtered=st.cat||st.q||st.kind||st.source;
+  $("head").textContent=st.at?title(st.at):"Startups by the day, since 2005";$("head").className=st.at.length===4?"year":"";$("cat").value=st.cat;
+  $("lede").textContent=`${num(tot)} ${filtered?"matching ":""}${tot===1?"entry":"entries"}: ${num(tot-f)} launched or listed, ${num(f)} announcing funding. `+(st.at.length===10?"Select another day to compare.":`Select a ${!st.at?"year":st.at.length===4?"month":"day"} to look closer.`);
+  const vague=wide.filter(s=>s.prec).length;
+  $("note").textContent=st.at.length>=7&&vague?`${vague} Y Combinator ${vague===1?"company is":"companies are"} dated by batch season, so ${vague===1?"it is":"they are"} listed under the month and left off this chart.`
+    :`Bars show what these sources covered, so taller years reflect more coverage as well as more startups.`;
+  const [y,m,d]=[st.at.slice(0,4),st.at.slice(5,7),st.at.slice(8)];
+  $("yy").innerHTML=`<option value="">All years</option>`+[...YEARS].reverse().map(v=>`<option${v===y?" selected":""}>${v}</option>`).join("");
+  $("mm").innerHTML=`<option value="">All months</option>`+MON.map((v,i)=>`<option value="${two(i+1)}"${two(i+1)===m?" selected":""}>${v}</option>`).join("");
+  $("dd").innerHTML=`<option value="">All days</option>`+(m?steps():[]).map(v=>{const x=v.k.slice(8);return `<option value="${x}"${x===d?" selected":""}>${v.t}</option>`}).join("");
+  $("mm").disabled=!y;$("dd").disabled=!m;
+  $("prev").disabled=!shift(-1);$("next").disabled=!shift(1);$("up").hidden=$("prev").hidden=$("next").hidden=!st.at;
+  $("up").textContent="Back to "+(st.at.length>4?title(st.at.slice(0,st.at.length-3)):"all years");
+}
+function shift(n){
+  const a=st.at;if(!a)return"";let r;
+  if(a.length===4)r=String(+a+n);
+  else if(a.length===7)r=new Date(Date.UTC(+a.slice(0,4),+a.slice(5)-1+n,1)).toISOString().slice(0,7);
+  else r=new Date(Date.parse(a)+n*864e5).toISOString().slice(0,10);
+  return r.slice(0,4)<YEARS[0]||r>today.slice(0,r.length)?"":r;
+}
+function go(a){st.at=a;pg=0;$("tip").hidden=true;draw();const c=$("chart");c.classList.remove("grow");c.getBoundingClientRect();c.classList.add("grow");const h=a?"#d-"+a:"#all";if(location.hash!==h)location.hash=h}
+function fromHash(){const m=/^#d-(\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?)$/.exec(location.hash);return m&&D.years[m[1].slice(0,4)]?m[1]:""}
+addEventListener("hashchange",()=>{if(route())return;const a=fromHash();if(a!==st.at){st.at=a;pg=0;draw()}});
+
+// ---- Views: timeline, company, insights, hiring ----
+let view="time",left=0;const CO={},waiting={};let JOBS=null;
+const load=src=>waiting[src]??=new Promise((ok,no)=>{const e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=()=>{delete waiting[src];no()};document.head.append(e)});
+function addCo(o){Object.assign(CO,o)}
+function addJobs(r){JOBS=r}
+const ext=(u,label,cls)=>`<a${cls?` class="${cls}"`:""} href="${safe(u)}" target="_blank" rel="noopener">${label}</a>`;
+const ago=d=>{const n=Math.round((Date.parse(today)-Date.parse(d))/864e5);return n<1?"today":n<45?`${n} ${n===1?"day":"days"} ago`:n<700?`${Math.round(n/30.4)} months ago`:`${Math.floor(n/365)} years ago`};
+const wikiUrl=s=>"https://en.wikipedia.org/wiki/"+encodeURIComponent(s.replace(/ /g,"_"));
+const find=(site,n)=>site+encodeURIComponent(n);
+function show(v){
+  if(view==="time"&&v!=="time")left=scrollY;
+  const was=view;view=v;
+  for(const i of["thead","tbody"])$(i).hidden=v!=="time";for(const i of["ohead","obody"])$(i).hidden=v==="time";
+  document.querySelectorAll(".nav a").forEach(a=>a.dataset.v===v?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  $("tip").hidden=true;
+  if(v==="time"){if(was!=="time"){draw();scrollTo(0,left)}}else scrollTo(0,0);
+}
+function route(){ // true when a view other than the timeline is showing
+  const h=location.hash,m=/^#c-([\w.-]+)$/.exec(h);
+  if(m){company(m[1]);return true}
+  if(h==="#insights"){insights();return true}
+  if(h==="#hiring"&&D.ins.roles){hiring();return true}
+  document.title=NAME;show("time");return false;
+}
+const NAME=document.title;document.querySelector("[data-v=jobs]").hidden=!D.ins.roles;
+async function company(id){
+  show("co");$("ohead").innerHTML=`<p class="phead say">Loading company…</p>`;$("obody").innerHTML="";
+  const n=[...id].reduce((a,c)=>a+c.charCodeAt(0),0)%64;
+  try{if(!CO[id])await load(`co/${two(n)}.js`)}catch{$("ohead").innerHTML=`<p class="phead say">This company's page could not be loaded. Check your connection, then reload.</p>`;return}
+  if(location.hash!=="#c-"+id)return;
+  const c=CO[id];if(!c){$("ohead").innerHTML=`<p class="phead say">Daybook has no company at this address. <a href="#all">Go to the timeline</a></p>`;return}
+  document.title=c.n;
+  const ev=[...c.ev].reverse(),raises=ev.filter(e=>e.funded),last=raises.find(e=>e.amount)||raises[0],first=c.ev[0],keys=S.filter(s=>s.co===id).map(s=>s.key);
+  const status=c.closed?`Closed ${c.closed}`:c.status==="Public"||c.listed?"Publicly traded":c.status==="Acquired"?"Acquired":c.status==="Inactive"?"Inactive":c.status==="Active"?"Active":"";
+  const statusBy=c.closed||!c.status?"Wikidata":"Y Combinator directory",gone=c.closed||c.status==="Inactive";
+  const month=(e,o)=>e.prec?day(e.date,{month:"short",year:"numeric"}):day(e.date,{month:"short",day:"numeric",year:"numeric"});
+  const li=c.linkedin?`https://www.linkedin.com/company/${encodeURIComponent(c.linkedin)}`:find("https://www.linkedin.com/search/results/companies/?keywords=",c.n);
+  const fact=(k,v,s)=>v?`<div><dt>${k}</dt><dd>${v}${s?`<small>${s}</small>`:""}</dd></div>`:"";
+  const places=(c.place||"").split(";").map(x=>x.trim()).filter(Boolean);
+  $("ohead").innerHTML=`<div class="phead"><button class="back" id="back">Back</button>
+  <div class="who"><div class="ico ${FAM[c.cat]}">${icon(c.cat)}</div><h1>${esc(c.n)}</h1></div>
+  ${c.line?`<p class="say">${esc(c.line)}</p>`:""}
+  <div class="acts">${c.site?ext(c.site,"Visit website","go"):""}${c.jobs?ext(c.jobs.home,`See ${num(c.jobs.n)} open ${c.jobs.n===1?"role":"roles"}`):""}${ext(li,c.linkedin?"LinkedIn":"Search LinkedIn")}${c.yc?ext(c.yc,"Y Combinator"):""}${c.crunchbase?ext("https://www.crunchbase.com/organization/"+encodeURIComponent(c.crunchbase),"Crunchbase"):""}${c.x?ext("https://x.com/"+encodeURIComponent(c.x),"X"):""}${c.wiki?ext(wikiUrl(c.wiki),"Wikipedia"):""}${keys.length?`<button id="keep" aria-pressed="${keys.some(k=>saved.has(k))}">${keys.some(k=>saved.has(k))?"Saved":"Save"}</button>`:""}</div>
+  <dl class="facts">${fact("Status",status,status&&"per "+statusBy)}${fact("Founded",c.founded,c.founded&&ago(c.founded+"-07-01").includes("years")?ago(c.founded+"-07-01"):"")}${fact("Based in",esc(places[0]?.replace(/, (USA|United States)$/,"")),places[1]?"and "+esc(places.slice(1,3).join("; ")):"")}${fact("Team",c.team?(typeof c.team==="number"?num(c.team):esc(c.team)):"",c.team?(c.teamAt?"in "+c.teamAt:esc(c.mode||"people")):"")}${fact("Latest raise",last&&esc(last.amount||"Undisclosed"),last&&[last.round&&esc(last.round),month(last)].filter(Boolean).join(", "))}${fact("Accelerator",c.batch&&"Y Combinator",esc(c.batch))}${fact("Sector",esc(CATS[c.cat]),"assigned by Daybook")}</dl></div>`;
+  // Now and next: only facts on record, no forecasts.
+  const next=[];
+  if(c.parent)next.push([`Part of ${esc(c.parent[0].name)}`,"Owner listed on Wikidata."]);
+  if(c.listed)next.push([`Shares listed on ${esc(c.listed[0].name)}`,"Per Wikidata."]);
+  if(gone)next.push(["No longer operating",`Listed as ${c.closed?"closed in "+c.closed:"inactive"} by ${statusBy}.`]);
+  if(c.jobs){const [f,k]=c.jobs.fn[0];next.push([`Hiring most in ${esc(f.toLowerCase())}`,`${num(k)} of ${num(c.jobs.n)} open ${c.jobs.n===1?"role":"roles"} on its job board.`]);if(c.jobs.top[0][4])next.push(["Newest role",`${esc(c.jobs.top[0][0])}, posted ${ago(c.jobs.top[0][4])}.`])}
+  else if(c.hiring&&!gone)next.push(["Marked as hiring",`By its Y Combinator profile. ${c.yc?ext(c.yc+"/jobs","See roles there"):""}`]);
+  if(last&&!gone)next.push([`Last recorded raise was ${ago(last.date)}`,raises.length>1?`${raises.length} funding announcements on record since ${raises.at(-1).date.slice(0,4)}.`:"The only funding announcement on record here."]);
+  const hist=ev.map(e=>{const yc=e.links.find(l=>l.src==="yc");return `<li${e.funded?' class="f"':""}><time>${month(e)}</time><div>${e.amount?`<span class="amt">${esc(e.amount)}</span>`:""}<b>${e.funded?esc([e.round||"Announced funding",e.lead&&"led by "+e.lead].filter(Boolean).join(", ")):yc?`Joined Y Combinator${c.batch?", "+esc(c.batch):""}`:"Listed on "+esc(SRC[e.links[0].src])}</b>${e.desc&&e.desc!==c.line?`<p>${esc(e.desc)}</p>`:""}<div class="meta">${e.links.map(l=>ext(l.url,esc(SRC[l.src]))).join("")}</div></div></li>`});
+  if(c.closed)hist.unshift(`<li class="x"><time>${c.closed}</time><div><b>Closed</b><p>Per Wikidata.</p></div></li>`);
+  if(c.founded)hist.splice((c.closed?1:0)+ev.filter(e=>+e.date.slice(0,4)>=c.founded).length,0,`<li class="x"><time>${c.founded}</time><div><b>Founded</b>${c.founders?`<p>By ${esc(c.founders.map(f=>f.name).join(", "))}</p>`:""}</div></li>`);
+  const person=(f,r)=>`<li>${f.wiki?ext(wikiUrl(f.wiki),`<b>${esc(f.name)}</b>`):`<b>${esc(f.name)}</b>`}<span class="dim">${esc([r,f.desc].filter(Boolean).join(", "))}</span></li>`;
+  const names=new Set((c.founders||[]).map(f=>f.name)),ceo=(c.ceo||[]).filter(f=>!names.has(f.name)),lead=new Set((c.ceo||[]).map(f=>f.name));
+  const people=(c.founders||[]).map(f=>person(f,lead.has(f.name)?"Founder and chief executive":"Founder")).join("")+ceo.map(f=>person(f,"Chief executive")).join("");
+  $("obody").innerHTML=`<div class="co"><div>
+  ${c.about?`<section class="sec"><h2>About</h2><p>${esc(c.about)}</p><p class="dim">From ${esc(c.aboutBy)}.${c.former?` Formerly ${esc(c.former.join(", "))}.`:""}</p></section>`:""}
+  ${c.hn?`<section class="sec"><h2>In the founders' words</h2><blockquote>${esc(c.hn.text)}<footer>${ext(c.hn.url,"Read the full Launch HN post")}, ${num(c.hn.points||0)} points and ${num(c.hn.comments||0)} comments</footer></blockquote></section>`:""}
+  <section class="sec"><h2>History and funding</h2><ol class="hist">${hist.join("")}</ol>${c.ev.some(e=>/^\d/.test(e.amount||""))?`<p class="dim">Sums without a currency sign come from archive headlines that lost it.</p>`:""}</section>
+  ${c.sim?`<section class="sec"><h2>Similar companies</h2><div class="sims">${c.sim.map(([i,n,k,l])=>`<a href="#c-${i}"><div class="ico ${FAM[k]}">${icon(k)}</div><div><b>${esc(n)}</b><span class="dim">${esc(l)}</span></div></a>`).join("")}</div></section>`:""}
+  </div><div>
+  <section class="sec"><h2>Now and next</h2>${next.length?`<ul class="box next">${next.map(([a,b])=>`<li><b>${a}</b><span class="dim">${b}</span></li>`).join("")}</ul>`:`<p class="dim">No current status on record. Try the website or news search below.</p>`}</section>
+  <section class="sec"><h2>Founders and leaders</h2>${people?`<ul class="box">${people}</ul><p class="dim" style="padding-top:10px">Per Wikidata.</p>`:`<p class="dim">No names on record here. ${c.yc?ext(c.yc,"See founders on Y Combinator"):ext(find("https://www.linkedin.com/search/results/people/?keywords=",c.n+" founder"),"Search founders on LinkedIn")}</p>`}</section>
+  <section class="sec"><h2>Open roles</h2>${c.jobs?`<ul class="box">${c.jobs.top.map(j=>`<li>${ext(j[3],`<b>${esc(j[0])}</b>`)}<span class="dim">${esc([j[1],j[4]&&"posted "+ago(j[4])].filter(Boolean).join(", "))}</span></li>`).join("")}</ul><p style="padding-top:12px">${ext(c.jobs.home,`See all ${num(c.jobs.n)} on its job board`)}</p><p class="dim">As of ${day(c.jobs.asof,{month:"long",day:"numeric"})}.${c.jobs.sure?"":" Board matched by company name, so check it is the right company."}</p>`:gone?`<p class="dim">None: the company is no longer operating.</p>`:`<p class="dim">No public job board found. ${c.hiring&&c.yc?ext(c.yc+"/jobs","See roles on Y Combinator"):ext(find("https://www.linkedin.com/jobs/search/?keywords=",c.n),"Search jobs on LinkedIn")}</p>`}</section>
+  <section class="sec"><h2>Look further</h2><ul class="box"><li>${ext(find("https://news.google.com/search?q=",`"${c.n}" startup`),"<b>Latest news</b>")}</li>${c.sg?`<li>${ext(c.sg,"<b>startups.gallery profile</b>")}</li>`:""}${c.q?`<li>${ext("https://www.wikidata.org/wiki/"+c.q,"<b>Wikidata record</b>")}<span class="dim">Matched by ${c.yc?"name, website or founding year":"name and founding year"}</span></li>`:""}</ul>${c.tags?`<p class="dim" style="padding-top:12px">Tags: ${esc(c.tags.join(", "))}</p>`:""}</section>
+  </div></div>`;
+  $("back").onclick=()=>history.length>1?history.back():location.hash="#all";
+  if($("keep"))$("keep").onclick=e=>{const on=!keys.some(k=>saved.has(k));keys.forEach(k=>saved.delete(k));if(on)saved.add(keys[0]);keepSaved();e.target.textContent=on?"Saved":"Save";e.target.setAttribute("aria-pressed",on)};
+}
+function keepSaved(){try{localStorage.setItem("daybook-saved",JSON.stringify([...saved]))}catch{}}
+const rank=(rows,cls)=>{const m=Math.max(...rows.map(r=>r[2]));return `<ol class="rank">${rows.map(([id,n,v,s])=>{const b=`<b>${esc(n)}</b><i style="--w:${v/m}"></i><span>${s||num(v)}</span>`;return `<li class="${cls||""}">${id?`<a href="#c-${id}">${b}</a>`:`<div>${b}</div>`}</li>`}).join("")}</ol>`};
+function insights(){
+  show("ins");document.title="Insights, "+NAME;
+  const I=D.ins,now=today.slice(0,4),ys=Object.keys(I.sect).filter(y=>y>="2010"&&y<=now),sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+  const share=(c,y)=>(I.sect[y][c]||0)/sum(I.sect[y]),pct=v=>Math.round(v*100)+"%",a=ys[0],z=ys.at(-1);
+  const order=Object.keys(CATS).sort((p,q)=>share(q,z)-share(p,z)),top=Math.max(...order.flatMap(c=>ys.map(y=>share(c,y))));
+  const fy=Object.keys(I.fate).filter(y=>y<=now),done=fy.filter(y=>y<=+now-10),old=done.reduce((r,y)=>r.map((v,i)=>v+I.fate[y][i]),[0,0,0]),oldN=old[0]+old[1]+old[2];
+  $("ohead").innerHTML=`<div class="phead"><h1>What the record shows</h1><p class="say">${num(I.companies)} companies, read as a whole. Trends use Y Combinator's directory, because it covers every batch the same way and news coverage does not.</p>
+  <dl class="facts"><div><dt>AI share of new Y Combinator companies</dt><dd>${pct(share("ai",z))}<small>in ${z}, from ${pct(share("ai","2015"))} in 2015</small></dd></div><div><dt>Acquired or public</dt><dd>${pct(old[1]/oldN)}<small>of batches from ${done[0]} to ${done.at(-1)}</small></dd></div><div><dt>Now inactive</dt><dd>${pct(old[2]/oldN)}<small>of those same batches</small></dd></div>${I.roles?`<div><dt>Open roles found</dt><dd>${num(I.roles)}<small>at ${num(I.hirers)} companies</small></dd></div>`:""}</dl></div>`;
+  const X=i=>i/(ys.length-1)*200,Y=v=>60-v/top*56;
+  $("obody").innerHTML=`<div class="cards">
+  <section class="card wide"><h2>${esc(CATS[order[0]])} lead new batches</h2><p>Share of each year's Y Combinator companies by sector, ${a} to ${z}. All charts use one scale.</p><div class="minis">${order.map(c=>{const l=ys.map((y,i)=>`${X(i).toFixed(1)} ${Y(share(c,y)).toFixed(1)}`).join("L");return `<div class="mini ${FAM[c]}"><b>${esc(CATS[c])}</b><strong>${pct(share(c,z))}</strong><svg viewBox="0 0 200 62" preserveAspectRatio="none" role="img" aria-label="${esc(CATS[c])}: ${pct(share(c,a))} in ${a}, ${pct(share(c,z))} in ${z}"><path class="fill" d="M0 60L${l}L200 60z"/><path d="M${l}"/>${ys.map((y,i)=>`<rect class="pt" data-t="${y}: ${pct(share(c,y))}" x="${X(i)-6}" y="0" width="12" height="62" fill="transparent"/>`).join("")}</svg><small><span>${a}</span><span>${z}</span></small></div>`}).join("")}</div></section>
+  <section class="card wide"><h2>What became of each batch year</h2><p>Current status of Y Combinator companies by the year they joined. Recent years have had little time to exit or close.</p><div class="key"><span><i class="s1"></i>Active</span><span><i class="s2"></i>Acquired or public</span><span><i class="s3"></i>Inactive</span></div><div class="fate" style="--n:${fy.length}">${fy.map(y=>{const [p,q,r]=I.fate[y],n=p+q+r;return `<div role="img" class="pt" data-t="${y}: ${num(p)} active, ${num(q)} acquired or public, ${num(r)} inactive" aria-label="${y}: ${p} active, ${q} acquired or public, ${r} inactive">${[[r,"s3"],[q,"s2"],[p,"s1"]].map(([v,k])=>v?`<i class="${k}" style="flex:${v/n}"></i>`:"").join("")}</div>`}).join("")}${fy.map(y=>`<span class="${+y%5===0?"k":""}">${y}</span>`).join("")}</div></section>
+  <section class="card"><h2>Most funding announcements</h2><p>Companies by number of raises on record here since 2005.</p>${rank(I.most.map(([i,n,v])=>[i,n,v]),"f")}</section>
+  <section class="card"><h2>Where Y Combinator companies are based</h2><p>First listed city, ${num(I.placed)} companies with a location.</p>${rank(I.city.map(([n,v])=>["",n.split(",")[0],v]))}</section>
+  ${I.hire.length?`<section class="card"><h2>Most open roles</h2><p>Job boards checked ${day(I.jobsAt,{month:"long",day:"numeric"})}. Covers Y Combinator companies marked as hiring and recently funded startups.</p>${rank(I.hire.map(([i,n,v])=>[i,n,v]))}</section><section class="card"><h2>What startups are hiring for</h2><p>Open roles by type, sorted by words in the job title.</p>${rank(I.fn.map(([n,v])=>["",n,v]))}<p style="padding-top:14px"><a href="#hiring">Browse all ${num(I.roles)} roles</a></p></section>`:""}</div>`;
+}
+let jf={q:"",fn:"",cat:"",pg:0};
+async function hiring(){
+  show("jobs");document.title="Hiring, "+NAME;const I=D.ins;
+  $("ohead").innerHTML=`<div class="phead"><h1>${num(I.roles)} open roles</h1><p class="say">At ${num(I.hirers)} startups, read from their own public job boards on ${I.jobsAt?day(I.jobsAt,{month:"long",day:"numeric"}):"the last update"}. Newest first.</p>
+  <div class="filters"><input id="jq" type="search" placeholder="Job title, company or place" aria-label="Search roles"><select id="jfn" aria-label="Type of work"><option value="">All work</option>${I.fn.map(([n])=>`<option>${esc(n)}</option>`).join("")}</select><select id="jcat" aria-label="Sector"><option value="">All sectors</option>${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join("")}</select></div></div>`;
+  $("obody").innerHTML=`<div id="jobs"><p class="empty">Loading roles…</p></div>`;
+  for(const [i,k] of[["jq","q"],["jfn","fn"],["jcat","cat"]]){$(i).value=jf[k];$(i).oninput=e=>{jf[k]=e.target.value;jf.pg=0;drawJobs()}}
+  try{if(!JOBS)await load("jobs.js")}catch{if(view==="jobs")$("jobs").innerHTML=`<p class="empty">Roles could not be loaded. Check your connection, then reload.</p>`;return}
+  if(view==="jobs")drawJobs();
+}
+function drawJobs(){ // row: company id, company, sector, title, place, team, link, date, type of work
+  if(!JOBS)return;const ws=jf.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit=JOBS.filter(r=>(!jf.fn||r[8]===jf.fn)&&(!jf.cat||r[2]===jf.cat)&&ws.every(w=>(r[3]+" "+r[1]+" "+r[4]).toLowerCase().includes(w)));
+  $("jobs").innerHTML=`<p class="dim" aria-live="polite">${num(hit.length)} matching ${hit.length===1?"role":"roles"}</p>`+(hit.slice(jf.pg*PAGE,(jf.pg+1)*PAGE).map(r=>`<article class="role"><div class="ico ${FAM[r[2]]}">${icon(r[2])}</div><div><h3>${ext(r[6],esc(r[3]))}</h3><a href="#c-${r[0]}">${esc(r[1])}</a></div><span class="dim loc">${esc(r[4])}</span><span class="dim ago">${r[7]?ago(r[7]):""}</span>${ext(r[6],"View role","btn")}</article>`).join("")||`<p class="empty">No roles match. Try a broader word or another type of work.</p>`)+pager(jf.pg,Math.ceil(hit.length/PAGE),"");
+  $("jobs").onclick=e=>{const to=e.target.closest("[data-pg]");if(to){jf.pg=+to.dataset.pg;drawJobs();toTop($("jobs"))}};
+}
+$("obody").addEventListener("pointermove",e=>{const g=e.target.closest?.(".pt"),t=$("tip");t.hidden=!g||e.pointerType==="touch";if(t.hidden)return;t.textContent=g.dataset.t;t.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-t.offsetWidth-8))+"px";t.style.top=e.clientY+16+"px"});
+$("obody").addEventListener("pointerleave",()=>$("tip").hidden=true);
+$("yy").onchange=e=>go(e.target.value);
+$("mm").onchange=e=>go(st.at.slice(0,4)+(e.target.value&&"-"+e.target.value));
+$("dd").onchange=e=>go(st.at.slice(0,7)+(e.target.value&&"-"+e.target.value));
+$("prev").onclick=()=>go(shift(-1));$("next").onclick=()=>go(shift(1));
+$("up").onclick=()=>go(st.at.length>4?st.at.slice(0,st.at.length-3):"");
+function sync(){for(const k of["q","cat","kind","source","by"])$(k).value=st[k]}
+let wait;
+for(const k of["q","cat","kind","source","by"])$(k).addEventListener("input",e=>{st[k]=e.target.value;pg=0;clearTimeout(wait);wait=setTimeout(draw,k==="q"?160:0)});
+$("rail").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.cat=b.dataset.cat;pg=0;draw();$("rail").querySelector(`[data-cat="${st.cat}"]`).focus({preventScroll:true})});
+$("list").addEventListener("click",e=>{
+  if(e.target.id==="clear"){st={...st,cat:"",q:"",kind:"",source:""};pg=0;sync();draw();return}
+  const to=e.target.closest("[data-pg]");if(to){pg=+to.dataset.pg;draw();toTop($("list"));return}
+  const b=e.target.closest("[data-save]");if(!b)return;const k=b.dataset.save;
+  saved.has(k)?saved.delete(k):saved.add(k);b.setAttribute("aria-pressed",saved.has(k));
+  keepSaved();
+  if(st.kind==="s")draw();
+});
+const slot=e=>e.target.closest?.("[data-k]");
+$("chart").addEventListener("pointermove",e=>{
+  const g=slot(e),t=$("tip");t.hidden=!g||e.pointerType==="touch";if(t.hidden)return;
+  t.innerHTML=`<b>${title(g.dataset.k)}</b>${num(+g.dataset.l)} launched or listed<br>${num(+g.dataset.f)} announced funding`;
+  t.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-t.offsetWidth-8))+"px";t.style.top=e.clientY+16+"px"});
+$("chart").addEventListener("pointerleave",()=>$("tip").hidden=true);
+const pick=g=>{if(g&&(+g.dataset.l||+g.dataset.f))go(g.dataset.k)};
+$("chart").addEventListener("click",e=>pick(slot(e)));
+$("chart").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick(slot(e))}});
+let w=innerWidth;addEventListener("resize",()=>{if(w!==innerWidth){w=innerWidth;if(view==="time")draw()}});
+
+$("cat").insertAdjacentHTML("beforeend",Object.entries(CATS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join(""));
+$("updated").textContent="Updated "+new Date(D.updated).toLocaleString("en-US",{month:"long",day:"numeric",hour:"numeric",minute:"2-digit"});
+$("source").insertAdjacentHTML("beforeend",D.sources.filter(s=>s.count).map(s=>`<option value="${s.key}">${esc(s.name)}</option>`).join(""));
+$("sources").innerHTML=D.sources.map(s=>`<li><a href="${safe(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><span>${s.count?num(s.count):s.error?"Unavailable":0}</span></li>`).join("");
+addEventListener("claude:export",e=>e.detail.setRows("#list",S.filter(inView).map(s=>({Startup:s.name,Description:s.desc||"",Sector:CATS[s.cat],Date:s.prec?s.date.slice(0,7):s.date,Raised:s.amount||"",Round:s.round||"",Links:s.links.map(l=>l.url).join(" "),Saved:saved.has(s.key)?"yes":""}))));
+const hot=window.claude?.hot;hot?.snapshot?.(()=>st);
+const start=d=>{st={...st,...(d||{}),at:fromHash()||d?.at||""};sync();draw();route()};
+hot?.ready?hot.ready(start):start(hot?.data);
+Promise.all([...YEARS].reverse().map(y=>new Promise(done=>{const e=document.createElement("script");e.src=`years/${y}.js`;e.onload=()=>done(0);e.onerror=()=>done(y);document.head.append(e)}))).then(r=>{
+  S=[...YEARS].reverse().flatMap(y=>byYear[y]||[]);ready=true;if(view==="time")draw();else if(view==="co")route();
+  const bad=r.filter(Boolean);if(bad.length)$("note").textContent=`Could not load ${bad.join(", ")}. Reload the page to try again.`;
+});
+</script>
+</body>
+</html>
