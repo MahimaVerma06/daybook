@@ -1,5 +1,5 @@
 Contact: mailto:contact@startupdaybook.com
-Expires: 2027-06-29T00:00:00Z
+Expires: 2027-06-30T00:00:00Z
 Preferred-Languages: en
 Canonical: https://startupdaybook.com/.well-known/security.txt
 Policy: https://startupdaybook.com/terms.html
