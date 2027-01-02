@@ -1,6 +1,9 @@
 addYear("2027",[
+{"name":"OpenGreet AI","desc":"Automate customer calls with AI voice agents that sound local across APAC","date":"2027-01-02","key":"bl:opengreetai","cat":"ai","links":[{"src":"bl","url":"https://betalist.com/startups/opengreet-ai"}],"co":"opengreetai"},
 {"name":"Memorable","desc":"reducing agent reasoning into a graph search problem","date":"2027-01-02","site":"https://www.memorable.sh/","batch":"Summer 2027","prec":"month","key":"yc:memorable","cat":"ai","links":[{"src":"yc","url":"https://www.ycombinator.com/companies/memorable"}],"co":"yc-memorable"},
+{"name":"KwizAI","desc":"Turn a topic, PDF, or video into a live quiz game on phones","date":"2027-01-02","key":"bl:kwizai","cat":"consumer","links":[{"src":"bl","url":"https://betalist.com/startups/kwizai"}],"co":"kwizai"},
 {"name":"Beepo","desc":"Turn webhooks into phone chats you can act on","date":"2027-01-02","key":"bl:beepo","cat":"software","links":[{"src":"bl","url":"https://betalist.com/startups/beepo"}],"co":"beepo"},
+{"name":"AI Voice Agent Malaysia","desc":"Automate business calls with AI that understands Malaysian accents","date":"2027-01-02","key":"bl:aivoiceagentmalaysia","cat":"ai","links":[{"src":"bl","url":"https://betalist.com/startups/ai-voice-agent-malaysia"}],"co":"aivoiceagentmalaysia"},
 {"name":"Zentor","desc":"The AI assistant for a team of one","date":"2027-01-01","key":"bl:zentor","cat":"ai","links":[{"src":"bl","url":"https://betalist.com/startups/zentor"}],"co":"zentor"},
 {"name":"wzdomOS","desc":"A private AI operating system for PCs that repairs itself","date":"2027-01-01","key":"bl:wzdomos","cat":"ai","links":[{"src":"bl","url":"https://betalist.com/startups/wzdomos"}],"co":"wzdomos"},
 {"name":"VladZ.ai","desc":"Catch website launch blockers in 30 seconds without signing up","date":"2027-01-01","key":"bl:vladzai","cat":"ai","links":[{"src":"bl","url":"https://betalist.com/startups/vladz-ai"}],"co":"vladzai"},
